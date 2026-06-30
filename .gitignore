@@ -1,0 +1,27 @@
+# Dataset binary files
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+
+# Model weights
+/models/checkpoints/*
+!/models/checkpoints/.gitkeep
+*.pth
+*.onnx
+
+# Python and environment files
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db
