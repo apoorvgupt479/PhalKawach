@@ -50,6 +50,8 @@ def generate_metadata(data_dir: str, output_dir: str):
     class_to_idx = {cls: idx for idx, cls in enumerate(PLANT_VILLAGE_CLASSES)}
     
     metadata = []
+    # If the directories don't exist yet, we only map whatever exists.
+    # Otherwise, scan all subfolders matching the PlantVillage class names.
     for cls in PLANT_VILLAGE_CLASSES:
         cls_dir = os.path.join(data_dir, cls)
         if os.path.isdir(cls_dir):
@@ -72,5 +74,102 @@ def generate_metadata(data_dir: str, output_dir: str):
     print(f"Metadata saved to {mapping_path} (Total images: {len(metadata)})")
     return mapping_path
 
+from torch.utils.data import Dataset
+from PIL import Image
+import numpy as np
+
+class PlantVillageDataset(Dataset):
+    """Custom PyTorch Dataset for loading PlantVillage leaf images."""
+    
+    def __init__(self, metadata_json_path: str, raw_data_dir: str, transform=None):
+        """
+        Args:
+            metadata_json_path: Path to the class_mapping.json metadata file.
+            raw_data_dir: Directory containing raw image subfolders.
+            transform: Optional PyTorch transformations to apply.
+        """
+        self.raw_data_dir = raw_data_dir
+        self.transform = transform
+        
+        with open(metadata_json_path, 'r') as f:
+            data = json.load(f)
+            
+        self.class_to_idx = data["class_to_idx"]
+        self.classes = data["classes"]
+        self.samples = data["metadata"]
+        
+    def __len__(self) -> int:
+        return len(self.samples)
+        
+    def __getitem__(self, idx: int):
+        sample = self.samples[idx]
+        img_path = os.path.join(self.raw_data_dir, sample["image_path"])
+        
+        # Load image as RGB PIL Image
+        img = Image.open(img_path).convert("RGB")
+        label = sample["class_idx"]
+        
+        if self.transform:
+            img = self.transform(img)
+            
+        return img, label
+
+def create_dummy_dataset(raw_data_dir: str, num_samples_per_class: int = 5):
+    """Generates dummy leaf images to dry-run/test ingestion pipelines."""
+    print(f"Generating dummy dataset at {raw_data_dir}...")
+    for cls in PLANT_VILLAGE_CLASSES:
+        cls_dir = os.path.join(raw_data_dir, cls)
+        os.makedirs(cls_dir, exist_ok=True)
+        for i in range(num_samples_per_class):
+            # Create a dummy 224x224 RGB image with random green/brown hues
+            arr = np.zeros((224, 224, 3), dtype=np.uint8)
+            # Base color: green background (simulating leaves)
+            arr[:, :, 1] = np.random.randint(120, 200) # G
+            arr[:, :, 0] = np.random.randint(40, 100)   # R
+            arr[:, :, 2] = np.random.randint(20, 80)    # B
+            
+            # Simulate spots/lesions on some images if not "healthy"
+            if "healthy" not in cls.lower():
+                # Add some brown/yellow spots
+                for _ in range(np.random.randint(2, 6)):
+                    cy, cx = np.random.randint(40, 180, size=2)
+                    r = np.random.randint(5, 15)
+                    arr[cy-r:cy+r, cx-r:cx+r, 0] = np.random.randint(100, 150) # brown spots
+                    arr[cy-r:cy+r, cx-r:cx+r, 1] = np.random.randint(60, 100)
+                    arr[cy-r:cy+r, cx-r:cx+r, 2] = np.random.randint(10, 40)
+                    
+            img = Image.fromarray(arr)
+            img.save(os.path.join(cls_dir, f"leaf_{i:03d}.jpg"))
+    print("Dummy dataset generation complete.")
+
 if __name__ == "__main__":
-    pass
+    # Test script locally
+    import argparse
+    parser = argparse.ArgumentParser(description="Ingest and parse PlantVillage dataset.")
+    parser.add_argument("--dummy", action="store_true", help="Generate a dummy dataset for verification.")
+    args = parser.parse_args()
+    
+    raw_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/raw"))
+    processed_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/processed"))
+    
+    if args.dummy or not os.path.exists(raw_dir) or len(os.listdir(raw_dir)) <= 1:
+        create_dummy_dataset(raw_dir, num_samples_per_class=3)
+        
+    mapping_path = generate_metadata(raw_dir, processed_dir)
+    
+    # Try importing torchvision to verify custom dataset compatibility
+    try:
+        from torchvision import transforms
+        transform = transforms.Compose([
+            transforms.Resize((224, 224)),
+            transforms.ToTensor(),
+        ])
+        dataset = PlantVillageDataset(mapping_path, raw_dir, transform=transform)
+        print(f"Success! Initialized PlantVillageDataset with {len(dataset)} samples.")
+        img, label = dataset[0]
+        print(f"Sample 0 shape: {img.shape}, Label index: {label} (Class: {dataset.classes[label]})")
+    except ImportError:
+        dataset = PlantVillageDataset(mapping_path, raw_dir)
+        print(f"Initialized Dataset without transforms (torchvision not available): {len(dataset)} samples.")
+
+
