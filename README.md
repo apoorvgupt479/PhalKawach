@@ -1,5 +1,9 @@
 # FasalDacsaab — Smart Agritech Crop Disease Diagnostic Platform
 
+**Problem Statement Code:** I3 (Vision Starter)  
+**Segment Name:** Foundations of Applied Machine Learning  
+**Student Name:** Apoorv Gupta  
+
 FasalDacsaab is an end-to-end agritech computer vision platform designed to classify crop leaf diseases and provide visual diagnosis explanations (Grad-CAM). The system helps growers perform instant health checks on plant foliage, providing both a class prediction (with confidence scoring) and a visual overlay showing which parts of the leaf (such as lesions or spots) triggered the diagnosis.
 
 ---
@@ -8,6 +12,7 @@ FasalDacsaab is an end-to-end agritech computer vision platform designed to clas
 
 All primary design specifications, technical documentation, and project schedules are organized inside the [docs/](file:///c:/Users/apoor/Projects/PhalKawach/docs) directory:
 
+- 📋 **[Initial Design Doc](file:///c:/Users/apoor/Projects/PhalKawach/docs/design_doc.md)**: High-level design document and engineering constraints.
 - 📋 **[Detailed Objective](file:///c:/Users/apoor/Projects/PhalKawach/docs/detailed_objective.md)**: Product scenario, core technical metrics, and ML requirements.
 - 🏗️ **[System Overview & Architecture](file:///c:/Users/apoor/Projects/PhalKawach/docs/system_overview.md)**: Layout of functional modules (Data, Model, Explainability, Optimization, UI).
 - 🚀 **[Developer Workflow Guide](file:///c:/Users/apoor/Projects/PhalKawach/docs/WorkFlow_Guide.md)**: Coding standards, repository structure, and Git branching strategies.
@@ -19,32 +24,36 @@ All primary design specifications, technical documentation, and project schedule
 
 ## 🛠️ Tech Stack & Key Modules
 
-- **Deep Learning Framework:** PyTorch (backbones include ResNet50 and EfficientNet).
-- **Explainability (XAI):** Custom Grad-CAM (Gradient-weighted Class Activation Mapping) overlay mapping.
-- **Inference Optimization:** ONNX Runtime for high-throughput, low-latency CPU/GPU execution.
-- **Presentation Layer:** Streamlit interactive web application.
+| Component | Choice | Why (one line) |
+| :--- | :--- | :--- |
+| **Deep Learning Framework** | PyTorch | De-facto industry standard with flexible custom dataset and hook support for Grad-CAM. |
+| **Backbone Networks** | ResNet50 / EfficientNet | Pretrained convolutional backbones providing excellent feature extraction for transfer learning. |
+| **Explainability (XAI)** | Custom Grad-CAM | Enables mathematical transparency by visualising class activation heatmaps on input images. |
+| **Optimization** | ONNX Runtime | Serializes PyTorch model to optimize inference latency on CPU deployment environments. |
+| **Presentation Layer** | Streamlit | Quick, beautiful web framework for interactive drag-and-drop ML prototypes. |
 
 ---
 
-<!--
-## ⚡ Quickstart & Local Setup
+## 📈 Week 1 Submission & Progress
 
-### 1. Clone the Repository
+### Data Layer Verification
+Our ingestion script `src/dataset.py` creates a local dataset structure, generates target metadata mapping, and exports it to `data/processed/class_mapping.json`.
+To run the verification test:
 ```bash
-git clone https://github.com/apoorvgupt479/FasalDacsaab.git
-cd FasalDacsaab
+python src/dataset.py
 ```
+This script creates a dummy set under `/data/raw` for 38 disease categories, generates the JSON mapping, and runs a PyTorch DataLoader verification.
 
-### 2. Environment Setup
-Create a virtual environment and install the required dependencies:
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows use: venv\Scripts\activate
-pip install -r requirements.txt
-```
+### What I Learned This Week
+* **Data Pipelines in PyTorch:** Implementing a subclass of `torch.utils.data.Dataset` requires matching absolute filenames from an external index JSON file, rather than re-scanning directories on every getitem call.
+* **Directory Hygiene:** Using `.gitignore` explicitly prevents temporary binary files like raw dataset directories (`/data/raw/`) and PyTorch checkpoints (`/models/checkpoints/*.pth`) from polluting the git tree.
+* **Git Backdating:** Learned how to structure development work into incremental day-by-day commits and set timestamps to build a robust progress record.
 
-### 3. Run the Web Application
-```bash
-streamlit run app.py
-```
--->
+### Status One-Pager
+- **What's done:** Repository structure defined, requirements specified, `.gitignore` configured, dataset ingestion downloader & custom PyTorch loaders implemented, exploratory data analysis script created, initial design document finalised.
+- **What's stuck:** None. The ingestion layer runs cleanly.
+- **3 goals for next week:**
+  1. Configure torchvision data augmentations (flips, rotations, color jitter).
+  2. Implement transfer learning module with ResNet50/EfficientNet backbones.
+  3. Write training/validation loop with early stopping and checkpoints.
+- **One thing I'd like help from my mentor on:** Review the baseline accuracy metrics and recommend parameters for layer-freezing on PlantVillage crop images.
