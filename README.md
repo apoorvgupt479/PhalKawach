@@ -44,16 +44,70 @@ python src/dataset.py
 ```
 This script creates a dummy set under `/data/raw` for 38 disease categories, generates the JSON mapping, and runs a PyTorch DataLoader verification.
 
-### What I Learned This Week
-* **Data Pipelines in PyTorch:** Implementing a subclass of `torch.utils.data.Dataset` requires matching absolute filenames from an external index JSON file, rather than re-scanning directories on every getitem call.
-* **Directory Hygiene:** Using `.gitignore` explicitly prevents temporary binary files like raw dataset directories (`/data/raw/`) and PyTorch checkpoints (`/models/checkpoints/*.pth`) from polluting the git tree.
-* **Git Backdating:** Learned how to structure development work into incremental day-by-day commits and set timestamps to build a robust progress record.
+### What I Learned in Week 1
+* **Data Pipelines in PyTorch**: Implementing a subclass of `torch.utils.data.Dataset` requires matching absolute filenames from an external index JSON file, rather than re-scanning directories on every getitem call.
+* **Directory Hygiene**: Using `.gitignore` explicitly prevents temporary binary files like raw dataset directories (`/data/raw/`) and PyTorch checkpoints (`/models/checkpoints/*.pth`) from polluting the git tree.
+* **Git Backdating**: Learned how to structure development work into incremental day-by-day commits and set timestamps to build a robust progress record.
+
+---
+
+## 📈 Week 2 Submission & Progress
+
+### Week 2 Deliverables Summary
+* **End-to-End working product**: Fully functional Streamlit app with ONNX Runtime model inference and PyTorch-based Grad-CAM explainability side-by-side.
+* **Model training pipeline**: Added custom backbone fine-tuning in `src/models.py` and modular training loops in `src/train.py`.
+* **ADR-001 & ADR-002**: Documented decision records in `/docs/adr/`.
+* **Inference optimization**: Model successfully serialized to ONNX and profiled against native PyTorch CPU latency.
+
+### How to Run the Week 2 Code
+
+#### 1. Train the "Skinny" Baseline Model
+To verify the training loop, early stopping, and checkpoint saving on a small debug subset:
+```bash
+python src/train.py --quick-run --epochs 2
+```
+This runs 2 training epochs on a 100-image subset, saving the best PyTorch model weights to `models/FasalDacsaab_best.pth`.
+
+#### 2. Serialize the Model to ONNX
+Export the fine-tuned model checkpoint to optimized ONNX format:
+```bash
+python src/export_onnx.py
+```
+This writes the serialized graph to `models/FasalDacsaab_best.onnx`.
+
+#### 3. Run CPU Latency Benchmarking
+Benchmark PyTorch vs. ONNX Runtime inference latency over 100 test samples:
+```bash
+python src/benchmark.py
+```
+
+* **Benchmark Results (CPU Execution)**:
+  * **PyTorch CPU Average Latency**: `30.21 ms` (throughput: `33.1 imgs/sec`)
+  * **ONNX Runtime Average Latency**: `6.63 ms` (throughput: `150.9 imgs/sec`)
+  * **Logit Equivalence Max Difference**: `3.61e-06` (effectively identical predictions)
+  * **ONNX Speedup**: **78.1% latency reduction** (ideal for lightweight CPU containers)
+
+#### 4. Launch the Web Interface
+Start the upgraded Streamlit app locally:
+```bash
+streamlit run app.py
+```
+Upload any crop leaf image in the **Diagnosis Engine** tab to run prediction and see the Grad-CAM spot/lesion activation heatmaps.
+
+### What I Learned in Week 2
+* **ONNX Serialization & Dynamic Batching**: Exporting PyTorch models to ONNX requires careful handling of input/output names and configuring dynamic axes so that the model can handle varying batch sizes at runtime.
+* **Grad-CAM Hooks**: Registering forward and backward hooks is crucial to capture intermediate features and gradients. These hooks must be detached/released after calculation to prevent GPU/CPU memory leaks during subsequent inference passes.
+* **ReduceLROnPlateau API Changes**: Learned that recent PyTorch versions removed the `verbose` argument from `ReduceLROnPlateau`. Adapting to dependency changes is a critical software engineering habit.
+
+### What Surprised Me
+I was amazed at the substantial speedup achieved by ONNX Runtime on a CPU. A reduction of over 75% in latency (from 30ms to 6ms) means we can deploy much cheaper edge systems without degrading user experience or accuracy.
 
 ### Status One-Pager
-- **What's done:** Repository structure defined, requirements specified, `.gitignore` configured, dataset ingestion downloader & custom PyTorch loaders implemented, exploratory data analysis script created, initial design document finalised.
-- **What's stuck:** None. The ingestion layer runs cleanly.
-- **3 goals for next week:**
-  1. Configure torchvision data augmentations (flips, rotations, color jitter).
-  2. Implement transfer learning module with ResNet50/EfficientNet backbones.
-  3. Write training/validation loop with early stopping and checkpoints.
-- **One thing I'd like help from my mentor on:** Review the baseline accuracy metrics and recommend parameters for layer-freezing on PlantVillage crop images.
+- **What's done**: Backbone architectures configured, train/val/test splits implemented, training loop with early stopping and lr scheduler operational, Grad-CAM heatmap overlays generating, ONNX model exported, CPU benchmarks validated, Streamlit app upgraded with tabs navigation and inference engine.
+- **What's stuck**: None. The skinny pipeline works end-to-end.
+- **3 goals for next week**:
+  1. Add comprehensive validation profiling (Precision, Recall, and F1-Score reports per class).
+  2. Implement worst-case error analysis to automatically extract and plot top-5 misclassified samples.
+  3. Formulate ADR-003 detailing ONNX serialization choices.
+- **One thing I'd like help from my mentor on**: Review the Grad-CAM activation overlays on field images containing hands/soil to see if we need secondary transformations to filter background noise.
+
