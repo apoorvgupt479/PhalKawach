@@ -150,7 +150,7 @@ def train_model(args):
     # 6. Loss & Optimizer & Scheduler
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=args.lr)
-    scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.1, patience=2, verbose=True)
+    scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.1, patience=2)
     early_stopper = EarlyStopping(patience=args.patience)
     
     # 7. Training Loop
