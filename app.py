@@ -139,7 +139,6 @@ python src/export_onnx.py
                 
                 # 1. ONNX Runtime Inference
                 input_name = ort_session.get_inputs()[0].name
-                start_time = time_start = st.experimental_get_query_params() # dummy time measurement
                 
                 import time
                 t0 = time.perf_counter()

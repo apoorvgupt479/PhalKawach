@@ -40,17 +40,24 @@ class GradCAM:
             heatmap: 2D numpy array [224, 224] normalized between 0 and 1.
         """
         self.model.eval()
+        self.gradients = None
+        self.activations = None
         
-        # Forward pass
-        output = self.model(input_tensor)
-        
-        if target_class is None:
-            target_class = output.argmax(dim=1).item()
+        # Ensure gradient propagation is active even if called from a no_grad context
+        with torch.enable_grad():
+            # Force gradient calculation on input to propagate through frozen layers
+            input_tensor = input_tensor.clone().detach().requires_grad_(True)
             
-        # Backward pass
-        self.model.zero_grad()
-        loss = output[0, target_class]
-        loss.backward()
+            # Forward pass
+            output = self.model(input_tensor)
+            
+            if target_class is None:
+                target_class = output.argmax(dim=1).item()
+                
+            # Backward pass
+            self.model.zero_grad()
+            loss = output[0, target_class]
+            loss.backward()
         
         # Check hooks fired
         if self.gradients is None or self.activations is None:
