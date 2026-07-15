@@ -95,7 +95,7 @@ st.markdown("<h1 style='text-align: center; color: #2e7d32; margin-bottom: 5px;'
 st.markdown("<p style='text-align: center; font-size: 1.2rem; color: #555; margin-top: 0; margin-bottom: 30px;'>Intelligent Agricultural Crop Monitoring & Explainable Leaf Pathology Diagnosis</p>", unsafe_allow_html=True)
 
 # Tabs Navigation
-tab_diag, tab_expl = st.tabs(["🩺 Diagnosis Engine", "📊 Dataset Explorer"])
+tab_diag, tab_batch, tab_expl = st.tabs(["🩺 Diagnosis Engine", "📦 Batch Inference", "📊 Dataset Explorer"])
 
 # Load models
 py_model, ort_session, classes, backbone = load_inference_artifacts(base_dir)
@@ -210,6 +210,36 @@ python src/export_onnx.py
                     """)
             else:
                 st.info("Please upload a leaf image to run classification and explainability.")
+
+# --- TAB 2: BATCH INFERENCE ---
+with tab_batch:
+    if ort_session is None or py_model is None:
+        st.warning("⚠️ ML Model Checkpoints not found. Please run the training pipeline and ONNX exporter first.")
+    else:
+        st.markdown("### 📦 Upload Multiple Leaf Images for Batch Inference")
+        uploaded_files = st.file_uploader("Choose leaf photos...", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
+        if uploaded_files:
+            st.write(f"Processing {len(uploaded_files)} images...")
+            results = []
+            transform = transforms.Compose([
+                transforms.Resize((224, 224)),
+                transforms.ToTensor(),
+                transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+            ])
+            for f in uploaded_files:
+                img = Image.open(f).convert("RGB")
+                input_tensor = transform(img).unsqueeze(0)
+                input_name = ort_session.get_inputs()[0].name
+                onnx_outputs = ort_session.run(None, {input_name: input_tensor.numpy()})
+                logits = torch.from_numpy(onnx_outputs[0])
+                probs = F.softmax(logits, dim=1)[0].numpy()
+                top_class_idx = np.argmax(probs)
+                results.append({
+                    "Filename": f.name,
+                    "Prediction": classes[top_class_idx].replace('___', ' - '),
+                    "Confidence": f"{probs[top_class_idx]*100:.1f}%"
+                })
+            st.table(pd.DataFrame(results))
 
 # --- TAB 2: DATASET EXPLORER ---
 with tab_expl:
