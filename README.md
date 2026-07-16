@@ -111,3 +111,20 @@ I was amazed at the substantial speedup achieved by ONNX Runtime on a CPU. A red
   3. Formulate ADR-003 detailing ONNX serialization choices.
 - **One thing I'd like help from my mentor on**: Review the Grad-CAM activation overlays on field images containing hands/soil to see if we need secondary transformations to filter background noise.
 
+---
+
+## 🚀 Quick Setup (Run in < 20 min)
+1. **Clone Repo**: `git clone <repo_url> && cd PhalKawach`
+2. **Install Deps**: `pip install -r requirements.txt`
+3. **Train Dummy Model**: `python src/train.py --quick-run --epochs 1`
+4. **Export ONNX**: `python src/export_onnx.py`
+5. **Run Dashboard**: `streamlit run app.py`
+
+## 📈 Week 3 Submission & Progress
+* **Mini-Extension**: Added a "Batch Inference" tab to the Streamlit app, allowing users to upload multiple images at once and receive a consolidated table of predictions.
+* **Testing**: Added PyTorch environment initialization and mathematical assertion tests via `pytest`.
+* **ADRs**: Formulated ADR-002 (Model Architecture) and ADR-003 (Explainability Engine).
+
+### What I'd Do Differently
+If I were to start this project again, I would spend more time curating the training dataset to remove background bias (like human hands or soil). The model occasionally focuses on the background instead of the leaf, which I only realized after implementing the Grad-CAM visualizations.
+
