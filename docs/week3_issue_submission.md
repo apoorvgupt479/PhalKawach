@@ -1,7 +1,7 @@
 # Week 3 Submission — Apoorv Gupta — I3
 
 - [x] **Mini-extension demo.** Added batch inference in Streamlit.
-  ![Batch Inference Demo](./batch_inference.png)
+  ![Batch Inference Demo](https://raw.githubusercontent.com/apoorvgupt479/FasalDacsaab/main/docs/batch_inference.png)
 - [x] **At least 1 test added.** Added `tests/test_basic.py` to verify functionality.
   ```
   tests/test_basic.py .. [100%]
