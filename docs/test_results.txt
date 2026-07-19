@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.9, pytest-9.0.2, pluggy-1.6.0
+rootdir: C:\Users\apoor\Projects\PhalKawach
+plugins: anyio-4.13.0, dash-4.1.0, cov-7.1.0
+collected 7 items
+
+tests/test_basic.py::test_pytorch_available PASSED                       [ 14%]
+tests/test_basic.py::test_torchvision_transforms PASSED                  [ 28%]
+tests/test_basic.py::test_onnxruntime_available PASSED                   [ 42%]
+tests/test_basic.py::test_model_architecture_importable PASSED           [ 57%]
+tests/test_basic.py::test_gradcam_importable PASSED                      [ 71%]
+tests/test_basic.py::test_class_mapping_structure PASSED                 [ 85%]
+tests/test_basic.py::test_softmax_probabilities_sum PASSED               [100%]
+
+============================== 7 passed in 18.42s =============================
