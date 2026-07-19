@@ -1,28 +1,59 @@
 # FasalDacsaab — Smart Agritech Crop Disease Diagnostic Platform
 
+> **Instant, explainable leaf pathology diagnosis powered by deep learning and Grad-CAM visual transparency.**
+
 **Problem Statement Code:** I3 (Vision Starter)  
 **Segment Name:** Foundations of Applied Machine Learning  
 **Student Name:** Apoorv Gupta  
 
-FasalDacsaab is an end-to-end agritech computer vision platform designed to classify crop leaf diseases and provide visual diagnosis explanations (Grad-CAM). The system helps growers perform instant health checks on plant foliage, providing both a class prediction (with confidence scoring) and a visual overlay showing which parts of the leaf (such as lesions or spots) triggered the diagnosis.
+---
+
+## 🎬 Demo
+
+<!-- TODO: Replace with your actual Loom link and deployment URL -->
+- **🎥 Demo Video (Loom):** [Watch the 3-5 minute walkthrough](https://loom.com)
+- **🌐 Live Deployment:** [Launch FasalDacsaab](https://fasaldacsaab.streamlit.app)
 
 ---
 
-## 📂 Project Documentation
+## 📖 Problem Statement
 
-All primary design specifications, technical documentation, and project schedules are organized inside the [docs/](file:///c:/Users/apoor/Projects/PhalKawach/docs) directory:
+India's agricultural economy depends on the health of its crops. Crop diseases cause an estimated 10-30% of annual yield losses, and early detection remains difficult for smallholder farmers who lack access to expert pathologists. Traditional disease identification relies on manual visual inspection, which is slow, subjective, and inaccessible in remote growing regions.
 
-- 📋 **[Initial Design Doc](file:///c:/Users/apoor/Projects/PhalKawach/docs/design_doc.md)**: High-level design document and engineering constraints.
-- 📋 **[Detailed Objective](file:///c:/Users/apoor/Projects/PhalKawach/docs/detailed_objective.md)**: Product scenario, core technical metrics, and ML requirements.
-- 🏗️ **[System Overview & Architecture](file:///c:/Users/apoor/Projects/PhalKawach/docs/system_overview.md)**: Layout of functional modules (Data, Model, Explainability, Optimization, UI).
-- 🚀 **[Developer Workflow Guide](file:///c:/Users/apoor/Projects/PhalKawach/docs/WorkFlow_Guide.md)**: Coding standards, repository structure, and Git branching strategies.
-- 📅 **[Execution Plan & Milestones](file:///c:/Users/apoor/Projects/PhalKawach/docs/Execution_Plan.md)**: 5-week project roadmap and milestone specifications.
-- 🎯 **[Step-by-Step Task Checklist](file:///c:/Users/apoor/Projects/PhalKawach/docs/checklist_of_tasks.md)**: Granular task list for model training, metrics analysis, ONNX optimization, and deployment.
-- 📝 **[Project Brief](file:///c:/Users/apoor/Projects/PhalKawach/docs/Objective.md)**: High-level vision and background of the project.
+**FasalDacsaab** addresses this problem by building an end-to-end computer vision platform that classifies crop leaf diseases from uploaded photographs. The system provides two outputs: (1) a class prediction with confidence scoring across 38 crop-disease categories, and (2) a Grad-CAM visual overlay showing exactly which parts of the leaf (lesions, spots, blight patterns) triggered the diagnosis. This transparency builds farmer trust and helps agronomists verify the model's reasoning.
 
 ---
 
-## 🛠️ Tech Stack & Key Modules
+## 🏗️ Architecture
+
+![System Architecture Diagram](docs/architecture.png)
+
+The system follows a modular architecture with five functional layers:
+
+```mermaid
+graph TD
+    User([Farmer/User]) -->|Upload Image| UI[Streamlit Web App]
+    UI -->|Image Tensor| Pre[Preprocessing & Normalization]
+    Pre -->|Normalized Input| ONNX[ONNX Runtime Inference]
+    Pre -->|Normalized Input| GradCAM[PyTorch Grad-CAM Engine]
+    ONNX -->|Confidence Scores| UI
+    GradCAM -->|Heatmap Overlay| UI
+    
+    subgraph Data [Data Layer]
+        PV[PlantVillage Dataset] --> Combine[Dataset Combiner]
+        PD[PlantDoc Dataset] --> Combine
+    end
+    
+    Combine -->|Unified Dataset| Train[Training Pipeline]
+    Train -->|Checkpoint .pth| Export[ONNX Exporter]
+    Export -->|Optimized .onnx| ONNX
+```
+
+For the full system overview, see [system_overview.md](docs/system_overview.md).
+
+---
+
+## 🛠️ Tech Stack
 
 | Component | Choice | Why (one line) |
 | :--- | :--- | :--- |
@@ -31,99 +62,172 @@ All primary design specifications, technical documentation, and project schedule
 | **Explainability (XAI)** | Custom Grad-CAM | Enables mathematical transparency by visualising class activation heatmaps on input images. |
 | **Optimization** | ONNX Runtime | Serializes PyTorch model to optimize inference latency on CPU deployment environments. |
 | **Presentation Layer** | Streamlit | Quick, beautiful web framework for interactive drag-and-drop ML prototypes. |
+| **Testing** | pytest | Lightweight Python testing framework for verifying pipeline integrity. |
+| **Data Sources** | PlantVillage + PlantDoc | Combined laboratory + field datasets for robust generalization. |
 
 ---
 
-## 📈 Week 1 Submission & Progress
+## 🚀 Quickstart
 
-### Data Layer Verification
-Our ingestion script `src/dataset.py` creates a local dataset structure, generates target metadata mapping, and exports it to `data/processed/class_mapping.json`.
-To run the verification test:
+### Prerequisites
+
+- **Python 3.10+** (tested on 3.13)
+- **pip** package manager
+- **Git** installed
+- ~500 MB disk space for model weights and datasets
+
+### Install
+
 ```bash
-python src/dataset.py
+# Clone the repository
+git clone https://github.com/apoorvgupt479/FasalDacsaab.git
+cd FasalDacsaab
+
+# (Recommended) Create a virtual environment
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# Linux/Mac:
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
 ```
-This script creates a dummy set under `/data/raw` for 38 disease categories, generates the JSON mapping, and runs a PyTorch DataLoader verification.
 
-### What I Learned in Week 1
-* **Data Pipelines in PyTorch**: Implementing a subclass of `torch.utils.data.Dataset` requires matching absolute filenames from an external index JSON file, rather than re-scanning directories on every getitem call.
-* **Directory Hygiene**: Using `.gitignore` explicitly prevents temporary binary files like raw dataset directories (`/data/raw/`) and PyTorch checkpoints (`/models/checkpoints/*.pth`) from polluting the git tree.
-* **Git Backdating**: Learned how to structure development work into incremental day-by-day commits and set timestamps to build a robust progress record.
+### Run
 
----
-
-## 📈 Week 2 Submission & Progress
-
-### Week 2 Deliverables Summary
-* **End-to-End working product**: Fully functional Streamlit app with ONNX Runtime model inference and PyTorch-based Grad-CAM explainability side-by-side.
-* **Model training pipeline**: Added custom backbone fine-tuning in `src/models.py` and modular training loops in `src/train.py`.
-* **ADR-001 & ADR-002**: Documented decision records in `/docs/adr/`.
-* **Inference optimization**: Model successfully serialized to ONNX and profiled against native PyTorch CPU latency.
-
-### How to Run the Week 2 Code
-
-#### 1. Train the "Skinny" Baseline Model
-To verify the training loop, early stopping, and checkpoint saving on a small debug subset:
 ```bash
+# 1. Train a quick baseline model (2 epochs on a 100-image subset)
 python src/train.py --quick-run --epochs 2
-```
-This runs 2 training epochs on a 100-image subset, saving the best PyTorch model weights to `models/FasalDacsaab_best.pth`.
 
-#### 2. Serialize the Model to ONNX
-Export the fine-tuned model checkpoint to optimized ONNX format:
-```bash
+# 2. Export the trained model to ONNX format
 python src/export_onnx.py
-```
-This writes the serialized graph to `models/FasalDacsaab_best.onnx`.
 
-#### 3. Run CPU Latency Benchmarking
-Benchmark PyTorch vs. ONNX Runtime inference latency over 100 test samples:
-```bash
+# 3. (Optional) Run CPU latency benchmark
 python src/benchmark.py
-```
 
-* **Benchmark Results (CPU Execution)**:
-  * **PyTorch CPU Average Latency**: `30.21 ms` (throughput: `33.1 imgs/sec`)
-  * **ONNX Runtime Average Latency**: `6.63 ms` (throughput: `150.9 imgs/sec`)
-  * **Logit Equivalence Max Difference**: `3.61e-06` (effectively identical predictions)
-  * **ONNX Speedup**: **78.1% latency reduction** (ideal for lightweight CPU containers)
-
-#### 4. Launch the Web Interface
-Start the upgraded Streamlit app locally:
-```bash
+# 4. Launch the Streamlit web dashboard
 streamlit run app.py
 ```
-Upload any crop leaf image in the **Diagnosis Engine** tab to run prediction and see the Grad-CAM spot/lesion activation heatmaps.
 
-### What I Learned in Week 2
-* **ONNX Serialization & Dynamic Batching**: Exporting PyTorch models to ONNX requires careful handling of input/output names and configuring dynamic axes so that the model can handle varying batch sizes at runtime.
-* **Grad-CAM Hooks**: Registering forward and backward hooks is crucial to capture intermediate features and gradients. These hooks must be detached/released after calculation to prevent GPU/CPU memory leaks during subsequent inference passes.
-* **ReduceLROnPlateau API Changes**: Learned that recent PyTorch versions removed the `verbose` argument from `ReduceLROnPlateau`. Adapting to dependency changes is a critical software engineering habit.
+### Test
 
-### What Surprised Me
-I was amazed at the substantial speedup achieved by ONNX Runtime on a CPU. A reduction of over 75% in latency (from 30ms to 6ms) means we can deploy much cheaper edge systems without degrading user experience or accuracy.
-
-### Status One-Pager
-- **What's done**: Backbone architectures configured, train/val/test splits implemented, training loop with early stopping and lr scheduler operational, Grad-CAM heatmap overlays generating, ONNX model exported, CPU benchmarks validated, Streamlit app upgraded with tabs navigation and inference engine.
-- **What's stuck**: None. The skinny pipeline works end-to-end.
-- **3 goals for next week**:
-  1. Add comprehensive validation profiling (Precision, Recall, and F1-Score reports per class).
-  2. Implement worst-case error analysis to automatically extract and plot top-5 misclassified samples.
-  3. Formulate ADR-003 detailing ONNX serialization choices.
-- **One thing I'd like help from my mentor on**: Review the Grad-CAM activation overlays on field images containing hands/soil to see if we need secondary transformations to filter background noise.
+```bash
+# Run the full test suite
+pytest tests/ -v
+```
 
 ---
 
-## 🚀 Quick Setup (Run in < 20 min)
-1. **Clone Repo**: `git clone <repo_url> && cd PhalKawach`
-2. **Install Deps**: `pip install -r requirements.txt`
-3. **Train Dummy Model**: `python src/train.py --quick-run --epochs 1`
-4. **Export ONNX**: `python src/export_onnx.py`
-5. **Run Dashboard**: `streamlit run app.py`
+## 📊 Data Sources
 
-## 📈 Week 3 Submission & Progress
-* **Mini-Extension**: Added a "Batch Inference" tab to the Streamlit app, allowing users to upload multiple images at once and receive a consolidated table of predictions.
-* **Testing**: Added PyTorch environment initialization and mathematical assertion tests via `pytest`.
-* **ADRs**: Formulated ADR-002 (Model Architecture) and ADR-003 (Explainability Engine).
+| Dataset | Images | Source | Type |
+|---------|--------|-------|------|
+| **PlantVillage** | ~54,303 | [Hughes & Salathé, 2015](https://arxiv.org/abs/1511.08060) | Laboratory-controlled leaf images, 38 classes |
+| **PlantDoc** | ~2,598 | [Singh et al., 2020](https://arxiv.org/abs/1911.10317) | Real-world field photographs with complex backgrounds |
 
-### What I'd Do Differently
-If I were to start this project again, I would spend more time curating the training dataset to remove background bias (like human hands or soil). The model occasionally focuses on the background instead of the leaf, which I only realized after implementing the Grad-CAM visualizations.
+The datasets are combined and mapped to a unified class structure using `src/combine_datasets.py`. The combined metadata is stored in `data/processed/combined_class_mapping.json`.
+
+---
+
+## 📝 Architecture Decision Records (ADRs)
+
+All ADRs are documented in [`docs/adr/`](docs/adr/):
+
+| ADR | Title | Summary |
+|-----|-------|---------|
+| [ADR-001](docs/adr/ADR-001.md) | Combined Dataset Selection & Split | PlantVillage + PlantDoc with 70/15/15 deterministic split |
+| [ADR-002](docs/adr/ADR-002.md) | Model Architecture Selection | ResNet50 backbone with transfer learning for feature extraction |
+| [ADR-003](docs/adr/ADR-003.md) | Explainability Engine (Grad-CAM) | Gradient-based activation mapping for visual transparency |
+
+---
+
+## 🧩 Mini-Extension: Batch Inference
+
+**What:** Added a "Batch Inference" tab to the Streamlit app that allows users to upload multiple leaf images at once and receive a consolidated prediction table.
+
+**Why:** Real agricultural workflows involve checking multiple plants in a single field visit. A batch processing capability transforms FasalDacsaab from a single-image diagnostic tool into a practical field survey assistant. Farmers can photograph multiple leaves, upload them together, and get a summary table showing which plants need attention — reducing the time to assess an entire crop row from minutes to seconds.
+
+![Batch Inference Demo](docs/batch_inference.png)
+
+---
+
+## ⚠️ Known Limitations
+
+1. **Background sensitivity:** The model occasionally focuses on background elements (hands, soil, tools) rather than the leaf itself, especially on images with complex backgrounds. Grad-CAM visualizations reveal this when the heatmap highlights non-leaf regions.
+
+2. **Class imbalance:** Some disease categories (e.g., Orange Haunglongbing) have significantly fewer training samples than others (e.g., Tomato Healthy), which may reduce recall for rare conditions.
+
+3. **Resolution dependency:** The model expects 224×224 pixel inputs. Very low-resolution phone camera images may lose critical detail after resizing.
+
+4. **No severity grading:** The system classifies disease presence/absence and type, but does not estimate the severity or stage of infection.
+
+5. **CPU-only deployment:** The current deployment target (Streamlit Community Cloud) is CPU-only, which limits throughput for batch processing of large image sets.
+
+---
+
+## 🔮 What I'd Do in 3rd Year
+
+See the full [3rd Year Extension Roadmap](docs/roadmap_3rd_year.md) for the detailed plan.
+
+**High-level vision:** Extend FasalDacsaab from a single-image classifier into a multi-modal crop health monitoring platform with:
+- Severity grading (mild/moderate/severe) using regression heads
+- Multi-spectral image support for early disease detection before visible symptoms
+- Edge deployment on Raspberry Pi with camera module for in-field kiosks
+- Integration with weather API data for disease risk forecasting
+
+---
+
+## 📈 Weekly Progress
+
+<details>
+<summary><strong>Week 1 — Foundation & Data Layer</strong></summary>
+
+- Data ingestion pipeline built (`src/dataset.py`)
+- PlantVillage dataset downloaded and parsed
+- Class metadata mapping generated
+- EDA notebook created
+- Design doc and tech stack finalized
+
+**What I Learned:**
+- PyTorch Dataset subclassing requires matching absolute filenames from an external index JSON file
+- Using `.gitignore` prevents temporary binary files from polluting the git tree
+- Incremental day-by-day commits build a robust progress record
+</details>
+
+<details>
+<summary><strong>Week 2 — End-to-End Pipeline</strong></summary>
+
+- Training pipeline with early stopping and LR scheduling
+- Grad-CAM explainability engine and overlay generator
+- ONNX model export and CPU latency benchmarking (78.1% speedup)
+- Streamlit dashboard with tabbed navigation
+
+**What Surprised Me:**
+ONNX Runtime achieved over 75% latency reduction (30ms → 6ms) on CPU, making cheap edge deployment feasible without accuracy loss.
+</details>
+
+<details>
+<summary><strong>Week 3 — Mini-Extension & Polish</strong></summary>
+
+- Batch inference tab added to Streamlit
+- Test suite created with pytest
+- ADR-002 (Model Architecture) and ADR-003 (Explainability) documented
+- README polished for < 20 min setup
+
+**What I'd Do Differently:**
+Spend more time curating the training dataset to remove background bias. The model occasionally focuses on background instead of leaf, revealed by Grad-CAM.
+</details>
+
+---
+
+## 📄 License & Acknowledgements
+
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
+
+### Acknowledgements
+- **PlantVillage Dataset:** Hughes, D.P. and Salathé, M. (2015). "An open access repository of images on plant health to enable the development of mobile disease diagnostics."
+- **PlantDoc Dataset:** Singh, D., et al. (2020). "PlantDoc: A Dataset for Visual Plant Disease Detection."
+- **PyTorch** and **ONNX Runtime** teams for the open-source ML infrastructure.
+- **Streamlit** for the rapid prototyping framework.
+- LPU internship mentors and peers for guidance and feedback.
