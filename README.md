@@ -10,9 +10,8 @@
 
 ## 🎬 Demo
 
-<!-- TODO: Replace with your actual Loom link and deployment URL -->
-- **🎥 Demo Video (Loom):** [Watch the 3-5 minute walkthrough](https://loom.com)
 - **🌐 Live Deployment:** [Launch FasalDacsaab](https://fasaldacsaab.streamlit.app)
+- **🎥 Demo Video:** Coming soon (3-5 minute Loom walkthrough)
 
 ---
 

@@ -1,14 +1,10 @@
 # Dataset binary files
 /data/raw/*
 !/data/raw/.gitkeep
-/data/processed/*
-!/data/processed/.gitkeep
 
-# Model weights
+# Model weights (allow production models, ignore training checkpoints)
 /models/checkpoints/*
 !/models/checkpoints/.gitkeep
-*.pth
-*.onnx
 
 # Python and environment files
 __pycache__/
