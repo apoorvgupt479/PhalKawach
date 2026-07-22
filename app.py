@@ -121,7 +121,7 @@ python src/export_onnx.py
             uploaded_file = st.file_uploader("Choose a leaf photo...", type=["jpg", "jpeg", "png"])
             if uploaded_file is not None:
                 original_image = Image.open(uploaded_file).convert("RGB")
-                st.image(original_image, caption="Uploaded Leaf Image", use_container_width=True)
+                st.image(original_image, caption="Uploaded Leaf Image", width="stretch")
                 
         with col_result:
             if uploaded_file is not None:
@@ -200,9 +200,9 @@ python src/export_onnx.py
                     # Display Side-by-Side
                     col_cam1, col_cam2 = st.columns(2)
                     with col_cam1:
-                        st.image(original_resized, caption="Resized Input Leaf (224x224)", use_container_width=True)
+                        st.image(original_resized, caption="Resized Input Leaf (224x224)", width="stretch")
                     with col_cam2:
-                        st.image(overlaid_image, caption="Grad-CAM Saliency Overlay (Spot Focus)", use_container_width=True)
+                        st.image(overlaid_image, caption="Grad-CAM Saliency Overlay (Spot Focus)", width="stretch")
                     
                     st.markdown("""
                     > [!NOTE]
@@ -279,19 +279,59 @@ with tab_expl:
         st.write(f"Found {len(class_df)} images for **{selected_class}**.")
         
         if len(class_df) > 0:
-            # Get up to 6 random sample images to display
-            num_samples = min(6, len(class_df))
-            samples = class_df.sample(num_samples, random_state=42)
+            # --- Cloud-aware image loading ---
+            # Try full raw dataset first; fall back to curated samples
+            samples_dir = os.path.join(base_dir, "data", "samples", selected_class)
             
-            cols = st.columns(3)
-            for idx, (_, row) in enumerate(samples.iterrows()):
-                col = cols[idx % 3]
-                img_path = os.path.join(base_dir, row["image_path"])
+            # Probe: check if the first raw image for this class exists
+            first_raw_path = os.path.join(
+                base_dir,
+                class_df.iloc[0]["image_path"].replace("\\", os.sep).replace("/", os.sep),
+            )
+            use_raw = os.path.exists(first_raw_path)
+            
+            if use_raw:
+                # Full dataset available (local dev) — show up to 6 random images
+                num_samples = min(6, len(class_df))
+                samples = class_df.sample(num_samples, random_state=42)
                 
-                if os.path.exists(img_path):
-                    img = Image.open(img_path)
-                    col.image(img, caption=f"Source: {row['dataset']} | Index: {row['class_idx']}", use_container_width=True)
+                cols = st.columns(3)
+                for idx, (_, row) in enumerate(samples.iterrows()):
+                    col = cols[idx % 3]
+                    img_path = os.path.join(
+                        base_dir,
+                        row["image_path"].replace("\\", os.sep).replace("/", os.sep),
+                    )
+                    if os.path.exists(img_path):
+                        img = Image.open(img_path)
+                        col.image(img, caption=f"Source: {row['dataset']} | Index: {row['class_idx']}", width="stretch")
+                    else:
+                        col.warning(f"Image not found: {row['image_path']}")
+            elif os.path.isdir(samples_dir):
+                # Cloud deployment — use curated sample images
+                sample_files = sorted([
+                    f for f in os.listdir(samples_dir)
+                    if f.lower().endswith((".jpg", ".jpeg", ".png"))
+                ])[:3]
+                
+                if sample_files:
+                    cols = st.columns(min(3, len(sample_files)))
+                    for idx, fname in enumerate(sample_files):
+                        img = Image.open(os.path.join(samples_dir, fname))
+                        cols[idx].image(img, caption=fname, width="stretch")
+                    
+                    st.info(
+                        f"☁️ Showing {len(sample_files)} sample image(s) out of "
+                        f"{len(class_df)} total. Full dataset browsing is available "
+                        f"in the local version."
+                    )
                 else:
-                    col.warning(f"Image not found at path: {row['image_path']}")
+                    st.warning("No sample images available for this class.")
+            else:
+                st.warning(
+                    "Dataset images are not available in the cloud deployment. "
+                    "Run locally with the full dataset for the image browser."
+                )
         else:
             st.info("No images available for this class.")
+
