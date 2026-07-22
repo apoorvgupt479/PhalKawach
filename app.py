@@ -265,10 +265,10 @@ with tab_expl:
             st.metric("Datasets Combined", "PlantVillage + PlantDoc")
             
         # 2. Dataset Split Breakdown
-        st.subheader("📊 Dataset Distribution")
-        split_counts = df["dataset"].value_counts().reset_index()
-        split_counts.columns = ["Dataset Source", "Count"]
-        st.bar_chart(data=split_counts, x="Dataset Source", y="Count", color="#3b9e4a")
+        # st.subheader("📊 Dataset Distribution")
+        # split_counts = df["dataset"].value_counts().reset_index()
+        # split_counts.columns = ["Dataset Source", "Count"]
+        # st.bar_chart(data=split_counts, x="Dataset Source", y="Count", color="#3b9e4a")
         
         # 3. Class Explorer
         st.subheader("🔍 Class-specific Leaf Browser")
