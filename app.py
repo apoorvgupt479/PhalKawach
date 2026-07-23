@@ -10,6 +10,8 @@ import streamlit as st
 from PIL import Image
 from torchvision import transforms
 
+from src.treatment import TREATMENT_DICT
+
 # Set page configuration with agritech theme
 st.set_page_config(
     page_title="FasalDacsaab - Crop Disease Diagnostics",
@@ -171,6 +173,12 @@ python src/export_onnx.py
                     </p>
                 </div>
                 """, unsafe_allow_html=True)
+                
+                # Show treatment instructions in the left column (under the image)
+                with col_upload:
+                    st.markdown("### 📋 Treatment Instructions")
+                    treatment_advice = TREATMENT_DICT.get(top_class_name, "Consult a local agricultural expert for specific treatment options.")
+                    st.info(treatment_advice)
                 
                 # Display top 5 confidences
                 st.markdown("**Top 5 Matching Categories:**")
